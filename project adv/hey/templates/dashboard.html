@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - eBarangayDocs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container nav-content">
+            <div class="logo">
+                <span class="logo-icon">📄</span>
+                <span class="logo-text">eBarangayDocs</span>
+            </div>
+            <div class="nav-links">
+                <span class="welcome-text">Welcome, <strong>{{ user.fullName }}</strong></span>
+                <button onclick="logout()" id="logoutBtn" class="btn btn-secondary">
+                    <span id="logoutText">Sign Out</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container dashboard-container">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/" class="breadcrumb-item">🏠 Home</a>
+            <span class="breadcrumb-separator">›</span>
+            <span class="breadcrumb-item active">Dashboard</span>
+        </nav>
+
+        <div class="dashboard-header">
+            <h1>My Dashboard</h1>
+            <p>Manage your certificate requests</p>
+        </div>
+
+        <!-- Request Button -->
+        <div class="dashboard-section">
+            <button class="btn btn-primary" onclick="toggleRequestForm()">+ Request Certificate</button>
+
+            <div id="requestForm" class="form-card" style="display: none; margin-top: 20px;">
+                <h3>Select Certificate Type</h3>
+                <div class="certificate-grid">
+                    <button class="cert-option" onclick="selectCertificate(this, 'Barangay Indigency')">Barangay Indigency</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Residency')">Residency</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Clearance')">Clearance</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Good Moral Character')">Good Moral Character</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Solo Parent Certification')">Solo Parent Certification</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'No Property')">No Property</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'House Ownership')">House Ownership</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Cedula')">Cedula</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Voter Registration')">Voter Registration</button>
+                    <button class="cert-option" onclick="selectCertificate(this, 'Business Clearance')">Business Clearance</button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <label for="purpose" style="display: block; margin-bottom: 8px; font-weight: 500;">Purpose of Certificate <span style="color: red;">*</span></label>
+                    <select id="purpose" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
+                        <option value="">-- Select Purpose --</option>
+                        <option value="Financial Assistance (Medical, Burial, Educational)">Financial Assistance (Medical, Burial, Educational)</option>
+                        <option value="Medical Assistance / Hospital Requirement">Medical Assistance / Hospital Requirement</option>
+                        <option value="Scholarship / Educational Assistance">Scholarship / Educational Assistance</option>
+                        <option value="Employment Requirement">Employment Requirement</option>
+                        <option value="School Enrollment / School Requirement">School Enrollment / School Requirement</option>
+                        <option value="Business Permit / Business Registration">Business Permit / Business Registration</option>
+                        <option value="Government Transaction">Government Transaction</option>
+                        <option value="Loan Application">Loan Application</option>
+                        <option value="Legal Documentation / Affidavit">Legal Documentation / Affidavit</option>
+                        <option value="Voter Registration / Verification">Voter Registration / Verification</option>
+                        <option value="Social Welfare Assistance (DSWD, Solo Parent, PWD)">Social Welfare Assistance (DSWD, Solo Parent, PWD)</option>
+                        <option value="Housing / Relocation Assistance">Housing / Relocation Assistance</option>
+                        <option value="Utility Connection (Water, Electricity, Internet)">Utility Connection (Water, Electricity, Internet)</option>
+                        <option value="Police Clearance Requirement">Police Clearance Requirement</option>
+                        <option value="Personal Record / Proof of Residency">Personal Record / Proof of Residency</option>
+                        <option value="Others">Others (Please Specify)</option>
+                    </select>
+                    <textarea id="purposeOthers" placeholder="Please specify the reason for requesting this certificate..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; min-height: 80px; margin-top: 10px; display: none;"></textarea>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <label style="display: block; margin-bottom: 12px; font-weight: 500;">How do you want to claim it?</label>
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="radio" name="claimMethod" value="pickup" checked>
+                            <span>Pick up at Barangay Hall</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="radio" name="claimMethod" value="delivery">
+                            <span>Home Delivery</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="radio" name="claimMethod" value="email">
+                            <span>Send via Email</span>
+                        </label>
+                    </div>
+                    <div id="pickupDateWrapper" style="margin-top: 12px;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 500;">Preferred pickup date & time</label>
+                        <input type="datetime-local" id="pickupDateTimeInput" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit;">
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-primary" onclick="submitRequest()">Submit Request</button>
+                    <button class="btn btn-secondary" onclick="toggleRequestForm()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Requests List -->
+        <div class="dashboard-section">
+            <h2>Your Requests</h2>
+            <div id="requestsList">
+                {% if requests %}
+                    {% for request in requests %}
+                        <div class="request-card">
+                            <div class="request-info">
+                                <h3>{{ request.type }}</h3>
+                                <p><strong>Purpose:</strong> {{ request.purpose }}</p>
+                                <p><strong>Claim Method:</strong> 
+                                    {% if request.claim_method == 'pickup' %}
+                                        Pick up at Barangay Hall
+                                    {% elif request.claim_method == 'delivery' %}
+                                        Home Delivery
+                                    {% else %}
+                                        Send via Email
+                                    {% endif %}
+                                </p>
+                                {% if request.claim_method == 'pickup' and request.pickup_date_time %}
+                                    <p><strong>Ready for Pickup:</strong> {{ request.pickup_date_time }}</p>
+                                {% elif request.claim_method == 'delivery' and request.expected_delivery_date %}
+                                    <p><strong>Expected Delivery:</strong> {{ request.expected_delivery_date }}</p>
+                                {% elif request.claim_method == 'email' %}
+                                    <p><strong>Email Notification:</strong> {{ request.email_sent_at or '0000-00-00 00:00' }}</p>
+                                {% endif %}
+                                {% if request.payment_status %}
+                                    <p style="color: #000;"><strong>Payment:</strong> {{ request.payment_status }}{% if request.payment_amount %} • ₱{{ '%.2f'|format(request.payment_amount) }}{% endif %}</p>
+                                {% endif %}
+                                {% if request.last_action %}
+                                    <p><strong>Last Update:</strong> {{ request.last_action }}{% if request.last_action_at %} • {{ request.last_action_at }}{% endif %}</p>
+                                {% endif %}
+                                <p style="color: #666; margin-top: 8px;">{{ request.createdAt }}</p>
+                            </div>
+                            <div class="request-status status-{{ request.status }}">
+                                {{ request.status|capitalize }}
+                            </div>
+                            {% set fee_val = request.fee if request.fee is not none else 0 %}
+                            {% if fee_val|float > 0 %}
+                            <div class="request-actions" style="margin-top: 16px;">
+                                {% if request.payment_status == 'paid' %}
+                                    <div style="background: #d1fae5; border: 1px solid #6ee7b7; padding: 12px; border-radius: 6px; color: #065f46; margin-top: 12px;">
+                                        ✓ Payment Recorded: ₱{{ '%.2f'|format(request.payment_amount|float) }}
+                                    </div>
+                                {% else %}
+                                <div style="border: 2px dashed #3b82f6; padding: 16px; border-radius: 8px; background: #eff6ff; margin-top: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                        <h4 style="margin: 0; color: #1e40af;">💳 Payment Required: ₱{{ '%.2f'|format(fee_val|float) }}</h4>
+                                    </div>
+                                    
+                                    <div style="display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-bottom: 12px; position: relative; z-index: 10;">
+                                        <div style="position: relative; z-index: 10;">
+                                            <label style="display:block; margin-bottom:6px; font-weight: 500; font-size: 14px;">Amount (₱)</label>
+                                            <input type="number" min="1" step="0.01" class="pay-amount-{{ request.id }}" placeholder="e.g. 150.00" data-fee="{{ fee_val|float }}" style="width:100%; padding:10px; border:2px solid #3b82f6; border-radius:6px; font-size: 16px; position: relative; z-index: 10;" autocomplete="off">
+                                            <small class="pay-hint-{{ request.id }}" style="display:none; color: #666; margin-top: 4px; display: block;"></small>
+                                        </div>
+                                        <div style="position: relative; z-index: 10;">
+                                            <label style="display:block; margin-bottom:6px; font-weight: 500; font-size: 14px;">Payment Method <span style="color:red;">*</span></label>
+                                            <select class="pay-method-{{ request.id }}" style="width:100%; padding:10px; border:2px solid #3b82f6; border-radius:6px; font-size: 16px; background-color: white; position: relative; z-index: 10;" autocomplete="off">
+                                                <option value="">-- Choose Method --</option>
+                                                <option value="cash">💵 Cash (Pay at Hall)</option>
+                                                <option value="gcash">📱 GCash Transfer</option>
+                                                <option value="bank">🏦 Bank Deposit</option>
+                                            </select>
+                                        </div>
+                                        <div style="position: relative; z-index: 10;">
+                                            <label style="display:block; margin-bottom:6px; font-weight: 500; font-size: 14px;">Receipt # (optional)</label>
+                                            <input type="text" class="pay-receipt-{{ request.id }}" placeholder="e.g., GCash ref or bank slip no." style="width:100%; padding:10px; border:2px solid #e5e7eb; border-radius:6px; font-size: 16px; position: relative; z-index: 10;" autocomplete="off">
+                                        </div>
+                                        <div style="position: relative; z-index: 10;">
+                                            <label style="display:block; margin-bottom:6px; font-weight: 500; font-size: 14px;">Notes (optional)</label>
+                                            <input type="text" class="pay-remarks-{{ request.id }}" placeholder="Additional remarks" style="width:100%; padding:10px; border:2px solid #e5e7eb; border-radius:6px; font-size: 16px; position: relative; z-index: 10;" autocomplete="off">
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="payment-method-details-{{ request.id }}" style="margin-bottom: 12px; padding: 12px; background: #fff; border-left: 4px solid #0284c7; border-radius: 4px; display: none;">
+                                        <strong>📋 Instructions:</strong>
+                                        <p id="method-text-{{ request.id }}" style="margin: 8px 0 0 0; font-size: 14px;"></p>
+                                    </div>
+                                    
+                                    <div style="display:flex; gap:8px; position: relative; z-index: 10;">
+                                        <button type="button" class="btn btn-primary" style="flex: 1; padding: 12px; font-size: 16px; cursor: pointer; position: relative; z-index: 10; border: none;" onclick="handlePaymentClick(this)">💳 Submit Payment</button>
+                                        <button type="button" class="btn btn-secondary" style="background: #f3f4f6; color: #374151; flex: 0.3; padding: 12px; font-size: 14px; cursor: pointer; border: none; position: relative; z-index: 10;">Clear</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <p>No requests yet. Create one to get started!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedCertificate = '';
+
+        // Show/hide pickup datetime based on claim method
+        const claimRadios = document.querySelectorAll('input[name="claimMethod"]');
+        const pickupWrapper = document.getElementById('pickupDateWrapper');
+        claimRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'pickup' && radio.checked) {
+                    pickupWrapper.style.display = 'block';
+                } else if (radio.checked) {
+                    pickupWrapper.style.display = 'none';
+                    document.getElementById('pickupDateTimeInput').value = '';
+                }
+            });
+        });
+
+        // Show/hide "Others" text area based on purpose selection
+        const purposeSelect = document.getElementById('purpose');
+        const purposeOthers = document.getElementById('purposeOthers');
+        
+        if (purposeSelect && purposeOthers) {
+            purposeSelect.addEventListener('change', () => {
+                if (purposeSelect.value === 'Others') {
+                    purposeOthers.style.display = 'block';
+                    purposeOthers.focus();
+                } else {
+                    purposeOthers.style.display = 'none';
+                    purposeOthers.value = '';
+                }
+            });
+        }
+
+        function toggleRequestForm() {
+            const form = document.getElementById('requestForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function selectCertificate(element, cert) {
+            document.querySelectorAll('.cert-option').forEach(e => e.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedCertificate = cert;
+        }
+
+        async function submitRequest() {
+            if (!selectedCertificate) {
+                toast.show('Please select a certificate type', 'warning');
+                return;
+            }
+
+            const purposeSelect = document.getElementById('purpose');
+            const purposeValue = purposeSelect.value.trim();
+            
+            if (!purposeValue) {
+                toast.show('Please select a purpose for the certificate', 'warning');
+                return;
+            }
+
+            let finalPurpose = purposeValue;
+            
+            // If "Others" is selected, get the custom text
+            if (purposeValue === 'Others') {
+                const purposeOthers = document.getElementById('purposeOthers').value.trim();
+                if (!purposeOthers) {
+                    toast.show('Please specify the reason for requesting this certificate', 'warning');
+                    document.getElementById('purposeOthers').focus();
+                    return;
+                }
+                finalPurpose = purposeOthers;
+            }
+
+            const claimMethodElement = document.querySelector('input[name="claimMethod"]:checked');
+            if (!claimMethodElement) {
+                toast.show('Please select a claim method', 'warning');
+                return;
+            }
+            const claimMethod = claimMethodElement.value;
+            const pickupDateTime = document.getElementById('pickupDateTimeInput').value;
+
+            if (claimMethod === 'pickup' && !pickupDateTime) {
+                toast.show('Please choose your preferred pickup date and time', 'warning');
+                return;
+            }
+
+            try {
+                progressBar.show();
+                progressBar.update(30);
+                
+                const res = await fetch('/api/requests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        certificateType: selectedCertificate,
+                        purpose: finalPurpose,
+                        claimMethod: claimMethod,
+                        pickupDateTime: pickupDateTime
+                    })
+                });
+
+                progressBar.update(70);
+
+                if (res.ok) {
+                    progressBar.update(100);
+                    progressBar.hide();
+                    toast.show('Certificate request submitted successfully!', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    progressBar.hide();
+                    const contentType = res.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const error = await res.json();
+                        toast.show(error.error || 'Unknown error', 'error');
+                    } else {
+                        const text = await res.text();
+                        toast.show('Server error occurred', 'error');
+                    }
+                }
+            } catch (err) {
+                progressBar.hide();
+                console.error('Error:', err);
+                toast.show('Failed to submit request: ' + err.message, 'error');
+            }
+        }
+
+        async function logout() {
+            const confirmed = await showConfirmModal('Confirm Logout', 'Are you sure you want to sign out?');
+            if (!confirmed) {
+                return;
+            }
+
+            const btn = document.getElementById('logoutBtn');
+            const text = document.getElementById('logoutText');
+            
+            // Disable button and show loading state
+            btn.disabled = true;
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+            text.textContent = '⏳ Signing out...';
+            
+            try {
+                await fetch('/auth/logout', { method: 'POST' });
+                
+                // Show success state briefly
+                text.textContent = '✓ Success!';
+                btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+                btn.style.color = 'white';
+                toast.show('Signed out successfully', 'success');
+                
+                // Redirect after a brief delay
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 500);
+            } catch (error) {
+                // Restore button on error
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+                text.textContent = 'Sign Out';
+                toast.show('Failed to sign out. Please try again.', 'error');
+            }
+        }
+
+        // Show payment method instructions when method is selected
+        document.addEventListener('change', function(e) {
+            const classList = e.target.className;
+            const match = classList.match(/pay-method-(\d+)/);
+            if (match) {
+                const requestId = match[1];
+                const methodText = document.getElementById(`method-text-${requestId}`);
+                const methodDetails = document.getElementById(`payment-method-details-${requestId}`);
+                const amountInput = document.querySelector(`.pay-amount-${requestId}`);
+                const method = e.target.value;
+                const fee = parseFloat(amountInput.getAttribute('data-fee')) || 0;
+
+                if (method === 'cash') {
+                    // Auto-fill amount for cash and make read-only
+                    amountInput.value = fee.toFixed(2);
+                    amountInput.readOnly = true;
+                    amountInput.style.backgroundColor = '#f3f4f6';
+                    amountInput.style.cursor = 'not-allowed';
+                    methodText.innerHTML = '💵 <strong>Cash Payment:</strong> Bring ₱' + fee.toFixed(2) + ' to Barangay Hall during office hours (8AM-5PM, Mon-Fri)';
+                    methodDetails.style.display = 'block';
+                } else {
+                    // Enable amount input for other methods
+                    amountInput.readOnly = false;
+                    amountInput.value = '';
+                    amountInput.style.backgroundColor = 'white';
+                    amountInput.style.cursor = 'auto';
+                    
+                    if (method === 'gcash') {
+                        methodText.innerHTML = '📱 <strong>GCash Transfer:</strong> Send amount to <code style="background: white; padding: 2px 4px; border-radius: 2px;">+63 9XXXXXXXXX</code> or scan QR below. Save the reference number as receipt.';
+                        methodDetails.style.display = 'block';
+                    } else if (method === 'bank') {
+                        methodText.innerHTML = '🏦 <strong>Bank Deposit:</strong> Deposit to BDO Account: <code style="background: white; padding: 2px 4px; border-radius: 2px;">000-XXX-XXXXXX</code> (Barangay Official). Use your name as reference. Save the deposit slip.';
+                        methodDetails.style.display = 'block';
+                    } else {
+                        methodDetails.style.display = 'none';
+                    }
+                }
+            }
+        });
+
+        // Real-time amount validation
+        document.addEventListener('input', function(e) {
+            const classList = e.target.className;
+            const match = classList.match(/pay-amount-(\d+)/);
+            if (match) {
+                const requestId = match[1];
+                const hint = document.querySelector(`.pay-hint-${requestId}`);
+                const amount = parseFloat(e.target.value) || 0;
+                const fee = parseFloat(e.target.getAttribute('data-fee')) || 0;
+                
+                if (amount > 0) {
+                    hint.style.display = 'block';
+                    if (amount < fee) {
+                        hint.textContent = `⚠️ Amount is less than fee (₱${fee.toFixed(2)})`;
+                        hint.style.color = '#b91c1c';
+                    } else if (amount > fee) {
+                        hint.textContent = `✓ Extra: ₱${(amount - fee).toFixed(2)} (change due)`;
+                        hint.style.color = '#059669';
+                    } else {
+                        hint.textContent = '✓ Matches fee exactly';
+                        hint.style.color = '#059669';
+                    }
+                } else {
+                    hint.style.display = 'none';
+                }
+            }
+        });
+
+        // Handle payment button click
+        function handlePaymentClick(btnEl) {
+            const card = btnEl.closest('.request-card');
+            if (!card) {
+                toast.show('Could not find request card', 'error');
+                return;
+            }
+            
+            const amountInput = card.querySelector('[class*="pay-amount-"]');
+            const methodSelect = card.querySelector('[class*="pay-method-"]');
+            const receiptInput = card.querySelector('[class*="pay-receipt-"]');
+            const remarksInput = card.querySelector('[class*="pay-remarks-"]');
+            
+            if (!amountInput || !methodSelect) {
+                toast.show('Form elements not found', 'error');
+                return;
+            }
+
+            const amount = amountInput.value.trim();
+            const paymentMethod = methodSelect.value;
+            const receiptNumber = receiptInput ? receiptInput.value.trim() : '';
+            const remarks = remarksInput ? remarksInput.value.trim() : '';
+
+            // Validation
+            if (!amount) {
+                toast.show('Amount is required', 'warning');
+                amountInput.focus();
+                return;
+            }
+            const amountVal = parseFloat(amount);
+            if (isNaN(amountVal) || amountVal <= 0) {
+                toast.show('Please enter a valid amount greater than 0', 'warning');
+                amountInput.focus();
+                return;
+            }
+            if (!paymentMethod) {
+                toast.show('Please select a payment method', 'warning');
+                methodSelect.focus();
+                return;
+            }
+
+            // Proceed with payment submission
+            submitPaymentNow(amountVal, paymentMethod, receiptNumber, remarks, amountInput, methodSelect, btnEl);
+        }
+
+        async function submitPaymentNow(amountVal, paymentMethod, receiptNumber, remarks, amountInput, methodSelect, btnEl) {
+            const card = amountInput.closest('.request-card');
+            const requestIdMatch = card.querySelector('[class*="pay-amount-"]').className.match(/pay-amount-(\d+)/);
+            const requestId = requestIdMatch ? requestIdMatch[1] : null;
+
+            if (!requestId) {
+                toast.show('Could not determine request ID', 'error');
+                return;
+            }
+
+            // Confirmation
+            const methodLabel = methodSelect.options[methodSelect.selectedIndex].text;
+            const confirmed = confirm(`Confirm ₱${amountVal.toFixed(2)} payment via ${methodLabel}?`);
+            if (!confirmed) return;
+
+            btnEl.disabled = true;
+            btnEl.style.opacity = '0.7';
+            const originalText = btnEl.textContent;
+            btnEl.textContent = '⏳ Processing...';
+            
+            try {
+                const res = await fetch(`/api/requests/${requestId}/payments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amountVal, paymentMethod, receiptNumber, remarks })
+                });
+                
+                if (res.ok) {
+                    btnEl.textContent = '✅ Payment Recorded!';
+                    btnEl.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+                    toast.show('Payment recorded successfully', 'success');
+                    
+                    // Replace payment form with success message
+                    setTimeout(() => {
+                        const paymentDiv = btnEl.closest('[style*="border: 2px dashed"]');
+                        if (paymentDiv) {
+                            paymentDiv.innerHTML = `
+                                <div style="background: #d1fae5; border: 1px solid #6ee7b7; padding: 12px; border-radius: 6px; color: #065f46;">
+                                    ✓ Payment Recorded: ₱${amountVal.toFixed(2)} via ${methodLabel}
+                                </div>
+                            `;
+                        }
+                    }, 800);
+                } else {
+                    const ct = res.headers.get('content-type');
+                    const err = ct && ct.includes('application/json') ? await res.json() : {};
+                    toast.show(err.error || 'Failed to record payment', 'error');
+                    btnEl.disabled = false;
+                    btnEl.style.opacity = '1';
+                    btnEl.textContent = originalText;
+                }
+            } catch (e) {
+                console.error('Payment error:', e);
+                toast.show('Network error: ' + e.message, 'error');
+                btnEl.disabled = false;
+                btnEl.style.opacity = '1';
+                btnEl.textContent = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

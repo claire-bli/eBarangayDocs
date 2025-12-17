@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - eBarangayDocs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container nav-content">
+            <div class="logo">
+                <span class="logo-icon">📄</span>
+                <span class="logo-text">eBarangayDocs <span class="admin-badge">Admin</span></span>
+            </div>
+            <div class="nav-links">
+                <span class="welcome-text">Welcome, <strong>{{ admin.fullName }}</strong></span>
+                <button onclick="logout()" id="logoutBtn" class="btn btn-secondary">
+                    <span id="logoutText">Sign Out</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container dashboard-container">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/" class="breadcrumb-item">🏠 Home</a>
+            <span class="breadcrumb-separator">›</span>
+            <span class="breadcrumb-item active">Admin Dashboard</span>
+        </nav>
+
+        <div class="dashboard-header">
+            <h1>Admin Dashboard</h1>
+            <p>Manage and approve certificate requests</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📄</div>
+                <div class="stat-content">
+                    <p class="stat-label">Total Requests</p>
+                    <p class="stat-value">{{ requests|length }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-content">
+                    <p class="stat-label">Pending</p>
+                    <p class="stat-value">{{ requests|selectattr('status', 'equalto', 'pending')|list|length }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <p class="stat-label">Approved</p>
+                    <p class="stat-value">{{ requests|selectattr('status', 'equalto', 'approved')|list|length }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">❌</div>
+                <div class="stat-content">
+                    <p class="stat-label">Rejected</p>
+                    <p class="stat-value">{{ requests|selectattr('status', 'equalto', 'rejected')|list|length }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✓</div>
+                <div class="stat-content">
+                    <p class="stat-label">Claimed</p>
+                    <p class="stat-value">{{ requests|selectattr('status', 'equalto', 'claimed')|list|length }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-buttons">
+            <button class="btn-filter active" onclick="filterRequests('all')">All</button>
+            <button class="btn-filter" onclick="filterRequests('pending')">Pending</button>
+            <button class="btn-filter" onclick="filterRequests('approved')">Approved</button>
+            <button class="btn-filter" onclick="filterRequests('ready_for_pickup')">Ready for Pickup</button>
+            <button class="btn-filter" onclick="filterRequests('claimed')">Claimed</button>
+            <button class="btn-filter" onclick="filterRequests('rejected')">Rejected</button>
+        </div>
+
+        <!-- Requests Table -->
+        <div class="table-card">
+            <table class="admin-table" id="requestsTable">
+                <thead>
+                    <tr>
+                        <th>Certificate Type</th>
+                        <th>Resident</th>
+                        <th>Email</th>
+                        <th>Purpose</th>
+                        <th>Claim Method</th>
+                        <th>Date</th>
+                        <th>Details</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in requests %}
+                        <tr class="request-row" data-status="{{ request.status }}">
+                            <td>{{ request.type }}</td>
+                            <td>{{ request.userName }}</td>
+                            <td>{{ request.userEmail }}</td>
+                            <td>{{ request.purpose }}</td>
+                            <td>
+                                {% if request.claim_method == 'pickup' %}
+                                    Pick up
+                                {% elif request.claim_method == 'delivery' %}
+                                    Delivery
+                                {% else %}
+                                    Email
+                                {% endif %}
+                            </td>
+                            <td>{{ request.createdAt }}</td>
+                            <td>
+                                {% if request.claim_method == 'pickup' and request.pickup_date_time %}
+                                    <span class="badge">Pickup: {{ request.pickup_date_time }}</span>
+                                {% elif request.claim_method == 'delivery' and request.expected_delivery_date %}
+                                    <span class="badge">Expected: {{ request.expected_delivery_date }}</span>
+                                {% elif request.claim_method == 'email' and request.email_sent_at %}
+                                    <span class="badge">Email sent: {{ request.email_sent_at }}</span>
+                                {% else %}
+                                    <span class="badge muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="status-badge status-{{ request.status }}">{{ request.status|capitalize }}</span></td>
+                            <td>
+                                {% if request.payment_status %}
+                                    <span class="badge">{{ request.payment_status }}{% if request.payment_amount %} • ₱{{ '%.2f'|format(request.payment_amount) }}{% endif %}</span>
+                                {% else %}
+                                    <span class="badge muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn-action" 
+                                    data-id="{{ request.id }}"
+                                    data-type="{{ request.type }}"
+                                    data-purpose="{{ request.purpose }}"
+                                    data-claim-method="{{ request.claim_method }}"
+                                    data-user-name="{{ request.userName }}"
+                                    data-user-email="{{ request.userEmail }}"
+                                    data-created-at="{{ request.createdAt }}"
+                                    data-status="{{ request.status }}"
+                                    data-pickup-datetime="{{ request.pickup_date_time or '' }}"
+                                    data-expected-delivery="{{ request.expected_delivery_date or '' }}"
+                                    data-email-sent-at="{{ request.email_sent_at or '' }}"
+                                    onclick="reviewRequestFromButton(this)">
+                                    Review
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div id="reviewModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0;">
+                <h2 style="margin: 0;">Review Request</h2>
+                <span id="statusBadge" style="padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e0e7ff; color: #3730a3;">pending</span>
+            </div>
+            <div class="modal-body" style="flex: 1; overflow-y: auto; padding: 20px 16px;">
+                <div class="info-row">
+                    <p class="info-label">Certificate Type</p>
+                    <p class="info-value" id="modalCertType"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Resident Name</p>
+                    <p class="info-value" id="modalResidentName"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Email</p>
+                    <p class="info-value" id="modalEmail"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Purpose</p>
+                    <p class="info-value" id="modalPurpose"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Claim Method</p>
+                    <p class="info-value" id="modalClaimMethod"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Requested Date</p>
+                    <p class="info-value" id="modalDate"></p>
+                </div>
+                <div class="info-row" style="flex-direction: column; gap: 8px;">
+                    <p class="info-label">Change Status</p>
+                    <select id="statusSelector" style="padding: 10px; border: 2px solid #3b82f6; border-radius: 6px; font-family: inherit; font-size: 15px; font-weight: 600; background-color: white; cursor: pointer; color: #0f172a;">
+                        <option value="pending">⏳ Pending</option>
+                        <option value="approved">✓ Approved</option>
+                        <option value="ready_for_pickup">📦 Ready for Pickup</option>
+                        <option value="claimed">✓ Claimed</option>
+                        <option value="rejected">✗ Rejected</option>
+                    </select>
+                    <small style="color: #64748b; font-size: 12px;">Click on dropdown to change status</small>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Current Status</p>
+                    <p class="info-value" id="modalStatus"></p>
+                </div>
+                <div class="info-row">
+                    <p class="info-label">Payment</p>
+                    <div id="paymentSummary" class="info-value"></div>
+                </div>
+                <div id="pickupDateContainer" class="info-row" style="display: none;">
+                    <p class="info-label">Set Pickup Date & Time</p>
+                    <input type="datetime-local" id="pickupDateTime" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
+                </div>
+                <div id="deliveryDateContainer" class="info-row" style="display: none;">
+                    <p class="info-label">Set Expected Delivery Date & Time</p>
+                    <input type="datetime-local" id="expectedDeliveryDate" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
+                </div>
+                <div id="emailNotifyContainer" class="info-row" style="display: none; flex-direction: column; gap: 8px;">
+                    <p class="info-label">Send Email Notification</p>
+                    <input type="text" id="emailSubject" placeholder="Subject" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;">
+                    <textarea id="emailMessage" placeholder="Message to resident" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; min-height: 80px;"></textarea>
+                    <small id="lastEmailSent" class="muted"></small>
+                </div>
+                <div id="rejectionReasonContainer" class="info-row" style="display: none; flex-direction: column; gap: 8px;">
+                    <p class="info-label">Rejection Reason <span style="color: #dc2626;">*</span></p>
+                    <textarea id="rejectionReason" placeholder="Please provide a reason for rejection..." style="padding: 8px; border: 1px solid #dc2626; border-radius: 4px; font-family: inherit; min-height: 80px;" required></textarea>
+                    <small style="color: #64748b; font-size: 12px;">This reason will be sent to the resident</small>
+                </div>
+            </div>
+            <div class="modal-body" id="historySection" style="display:none; gap: 12px; flex-direction: column; flex: 1; overflow-y: auto; padding: 20px 16px; border-top: 2px solid #e2e8f0;">
+                <p class="info-label">Request History</p>
+                <div id="logsList" class="history-list"></div>
+                <p class="info-label">Payments</p>
+                <div id="paymentsList" class="history-list"></div>
+            </div>
+            <div class="modal-buttons" id="modalButtons" style="padding: 16px; border-top: 2px solid #e2e8f0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentRequestId = '';
+        let currentStatus = '';
+
+        function reviewRequestFromButton(button) {
+            const id = button.getAttribute('data-id');
+            const type = button.getAttribute('data-type');
+            const purpose = button.getAttribute('data-purpose');
+            const claimMethod = button.getAttribute('data-claim-method');
+            const name = button.getAttribute('data-user-name');
+            const email = button.getAttribute('data-user-email');
+            const date = button.getAttribute('data-created-at');
+            const status = button.getAttribute('data-status');
+            const pickupDateTime = button.getAttribute('data-pickup-datetime');
+            const expectedDelivery = button.getAttribute('data-expected-delivery');
+            const emailSentAt = button.getAttribute('data-email-sent-at');
+            
+            reviewRequest(id, type, purpose, claimMethod, name, email, date, status, pickupDateTime, expectedDelivery, emailSentAt);
+        }
+
+        function reviewRequest(id, type, purpose, claimMethod, name, email, date, status, pickupDateTime, expectedDelivery, emailSentAt) {
+            currentRequestId = id;
+            currentStatus = status;
+
+            document.getElementById('modalCertType').textContent = type;
+            document.getElementById('modalResidentName').textContent = name;
+            document.getElementById('modalEmail').textContent = email;
+            document.getElementById('modalPurpose').textContent = purpose;
+            
+            // Format claim method
+            let claimMethodText = claimMethod;
+            if (claimMethod === 'pickup') claimMethodText = 'Pick up at Barangay Hall';
+            else if (claimMethod === 'delivery') claimMethodText = 'Home Delivery';
+            else if (claimMethod === 'email') claimMethodText = 'Send via Email';
+            document.getElementById('modalClaimMethod').textContent = claimMethodText;
+            
+            document.getElementById('modalDate').textContent = date;
+            document.getElementById('modalStatus').textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            
+            // Update status badge
+            const statusBadge = document.getElementById('statusBadge');
+            const statusColorMap = {
+                'pending': { bg: '#e0e7ff', color: '#3730a3', text: '⏳ Pending' },
+                'approved': { bg: '#dbeafe', color: '#0c4a6e', text: '✓ Approved' },
+                'ready_for_pickup': { bg: '#d1fae5', color: '#065f46', text: '📦 Ready for Pickup' },
+                'claimed': { bg: '#dcfce7', color: '#166534', text: '✓ Claimed' },
+                'rejected': { bg: '#fee2e2', color: '#991b1b', text: '✗ Rejected' }
+            };
+            const statusColor = statusColorMap[status] || { bg: '#f3f4f6', color: '#374151', text: status };
+            statusBadge.textContent = statusColor.text;
+            statusBadge.style.backgroundColor = statusColor.bg;
+            statusBadge.style.color = statusColor.color;
+            
+            // Set status selector to current status
+            document.getElementById('statusSelector').value = status;
+            
+            // Add event listener for status selector
+            document.getElementById('statusSelector').addEventListener('change', function() {
+                if (this.value !== currentStatus) {
+                    const newStatus = this.value;
+                    const statusNames = {
+                        'pending': 'Pending',
+                        'approved': 'Approved',
+                        'ready_for_pickup': 'Ready for Pickup',
+                        'claimed': 'Claimed',
+                        'rejected': 'Rejected'
+                    };
+                    
+                    // Show/hide rejection reason based on selected status
+                    const rejectionContainer = document.getElementById('rejectionReasonContainer');
+                    if (newStatus === 'rejected') {
+                        rejectionContainer.style.display = 'flex';
+                    } else {
+                        rejectionContainer.style.display = 'none';
+                    }
+                    
+                    const confirmed = confirm(`Are you sure you want to change status to "${statusNames[newStatus]}"?`);
+                    if (confirmed) {
+                        updateStatus(newStatus);
+                    } else {
+                        // Reset selector to current status
+                        this.value = currentStatus;
+                        rejectionContainer.style.display = 'none';
+                    }
+                }
+            });
+
+            const buttonsDiv = document.getElementById('modalButtons');
+            const pickupContainer = document.getElementById('pickupDateContainer');
+            const pickupInput = document.getElementById('pickupDateTime');
+            const deliveryContainer = document.getElementById('deliveryDateContainer');
+            const deliveryInput = document.getElementById('expectedDeliveryDate');
+            const emailContainer = document.getElementById('emailNotifyContainer');
+            const lastEmail = document.getElementById('lastEmailSent');
+            const rejectionContainer = document.getElementById('rejectionReasonContainer');
+            const paymentSummary = document.getElementById('paymentSummary');
+            const historySection = document.getElementById('historySection');
+            const logsList = document.getElementById('logsList');
+            const paymentsList = document.getElementById('paymentsList');
+            
+            buttonsDiv.innerHTML = '';
+            pickupContainer.style.display = 'none';
+            deliveryContainer.style.display = 'none';
+            emailContainer.style.display = 'none';
+            rejectionContainer.style.display = 'none';
+            historySection.style.display = 'none';
+            paymentSummary.textContent = '';
+            logsList.innerHTML = '';
+            paymentsList.innerHTML = '';
+
+            if (status === 'pending') {
+                if (claimMethod === 'pickup') {
+                    pickupContainer.style.display = 'block';
+                    if (pickupDateTime) {
+                        pickupInput.value = pickupDateTime.replace(' ', 'T');
+                    } else {
+                        pickupInput.value = '';
+                    }
+                } else if (claimMethod === 'delivery') {
+                    deliveryContainer.style.display = 'block';
+                    if (expectedDelivery) {
+                        deliveryInput.value = expectedDelivery;
+                    } else {
+                        deliveryInput.value = '';
+                    }
+                } else if (claimMethod === 'email') {
+                    emailContainer.style.display = 'flex';
+                    lastEmail.textContent = emailSentAt ? `Last sent: ${emailSentAt}` : '';
+                }
+                buttonsDiv.innerHTML = `
+                    <button class="btn btn-success" onclick="updateStatus('approved')">Approve</button>
+                    <button class="btn btn-danger" onclick="updateStatus('rejected')">Reject</button>
+                `;
+            } else if (status === 'approved' || status === 'ready_for_pickup') {
+                buttonsDiv.innerHTML = `
+                    <button class="btn btn-info" onclick="updateStatus('ready_for_pickup')" style="background: #0ea5e9; color: white; padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer;">📦 Mark Ready for Pickup</button>
+                    <button class="btn btn-warning" onclick="updateStatus('claimed')" style="background: #f59e0b; color: white; padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer;">✓ Mark as Claimed</button>
+                `;
+            } else if (status === 'claimed') {
+                buttonsDiv.innerHTML = `
+                    <div style="padding: 12px 16px; background: #dcfce7; border: 1px solid #86efac; border-radius: 6px; color: #166534; text-align: center; font-weight: 500;">
+                        ✓ Request completed and claimed by resident on the date and time specified
+                    </div>
+                `;
+            } else if (status === 'rejected') {
+                buttonsDiv.innerHTML = `
+                    <div style="padding: 12px 16px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 6px; color: #991b1b; text-align: center; font-weight: 500;">
+                        ✗ Request has been rejected
+                    </div>
+                `;
+            }
+
+            if (claimMethod === 'email') {
+                buttonsDiv.innerHTML += `<button class="btn btn-primary" onclick="sendEmailNotification()">Send Email</button>`;
+            }
+
+            buttonsDiv.innerHTML += '<button class="btn btn-secondary" onclick="closeModal()">Close</button>';
+
+            document.getElementById('reviewModal').style.display = 'flex';
+
+            // Fetch history (logs + payments)
+            fetch(`/api/admin/requests/${id}/history`).then(res => res.json()).then(data => {
+                if (data.logs || data.payments) {
+                    historySection.style.display = 'flex';
+                }
+                if (data.logs && data.logs.length) {
+                    logsList.innerHTML = data.logs.map(log => `<div class="history-item"><strong>${log.action}</strong><span>${log.timestamp}</span></div>`).join('');
+                } else {
+                    logsList.innerHTML = '<div class="history-item muted">No logs yet</div>';
+                }
+                if (data.payments && data.payments.length) {
+                    paymentsList.innerHTML = data.payments.map(p => `<div class="history-item"><div><strong>${p.payment_status || 'N/A'}</strong> • ${p.payment_method || '—'}</div><span>${p.payment_date || ''}</span><div class="muted">₱${p.amount?.toFixed ? p.amount.toFixed(2) : p.amount || '0.00'} ${p.receipt_number ? ' • ' + p.receipt_number : ''}</div></div>`).join('');
+                    const latest = data.payments[0];
+                    paymentSummary.textContent = `${latest.payment_status || 'N/A'}${latest.amount ? ' • ₱' + Number(latest.amount).toFixed(2) : ''}`;
+                } else {
+                    paymentsList.innerHTML = '<div class="history-item muted">No payments</div>';
+                    paymentSummary.textContent = 'No payment recorded';
+                }
+            }).catch(() => {
+                historySection.style.display = 'flex';
+                logsList.innerHTML = '<div class="history-item muted">Unable to load logs</div>';
+                paymentsList.innerHTML = '<div class="history-item muted">Unable to load payments</div>';
+                paymentSummary.textContent = '—';
+            });
+        }
+
+        async function updateStatus(newStatus) {
+            try {
+                const pickupDateTime = document.getElementById('pickupDateTime').value;
+                const expectedDeliveryDate = document.getElementById('expectedDeliveryDate').value;
+                const rejectionReason = document.getElementById('rejectionReason').value.trim();
+                const claimMethodText = document.getElementById('modalClaimMethod').textContent;
+                const isEmail = claimMethodText.includes('Email');
+                const lastEmail = document.getElementById('lastEmailSent').textContent;
+                
+                if (newStatus === 'approved' && isEmail && !lastEmail) {
+                    toast.show('Please send the email with content before approving.', 'warning');
+                    return;
+                }
+                
+                if (newStatus === 'rejected' && !rejectionReason) {
+                    toast.show('Please provide a rejection reason', 'error');
+                    document.getElementById('rejectionReason').focus();
+                    return;
+                }
+                
+                const body = { status: newStatus };
+                
+                if (newStatus === 'approved') {
+                    if (pickupDateTime) {
+                        body.pickupDateTime = pickupDateTime;
+                    } else if (expectedDeliveryDate) {
+                        body.expectedDeliveryDate = expectedDeliveryDate;
+                    }
+                }
+                
+                if (newStatus === 'rejected') {
+                    body.rejectionReason = rejectionReason;
+                }
+
+                progressBar.show();
+                progressBar.update(30);
+
+                const res = await fetch(`/api/admin/requests/${currentRequestId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                progressBar.update(70);
+
+                if (res.ok) {
+                    progressBar.update(100);
+                    progressBar.hide();
+                    const statusText = newStatus === 'approved' ? 'approved' : 'rejected';
+                    toast.show(`Request ${statusText} successfully`, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    progressBar.hide();
+                    const error = await res.json();
+                    toast.show(error.error || 'Unknown error', 'error');
+                }
+            } catch (err) {
+                progressBar.hide();
+                console.error('Error:', err);
+                toast.show('Failed to update request', 'error');
+            }
+        }
+
+        async function sendEmailNotification() {
+            try {
+                const subject = document.getElementById('emailSubject').value.trim() || 'Your eBarangayDocs Update';
+                const message = document.getElementById('emailMessage').value.trim() || 'Your certificate soft copy request update.';
+                if (!subject || !message) {
+                    toast.show('Subject and message are required.', 'warning');
+                    return;
+                }
+
+                progressBar.show();
+                progressBar.update(30);
+
+                const res = await fetch(`/api/admin/requests/${currentRequestId}/notify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject, message })
+                });
+
+                progressBar.update(70);
+
+                if (res.ok) {
+                    progressBar.update(100);
+                    progressBar.hide();
+                    toast.show('Email notification sent', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    progressBar.hide();
+                    const error = await res.json().catch(() => ({}));
+                    toast.show(error.error || 'Failed to send email', 'error');
+                }
+            } catch (err) {
+                progressBar.hide();
+                console.error('Error:', err);
+                toast.show('Failed to send email', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+
+        function filterRequests(status) {
+            document.querySelectorAll('.btn-filter').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.request-row').forEach(row => {
+                if (status === 'all' || row.dataset.status === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        async function logout() {
+            const confirmed = await showConfirmModal('Confirm Logout', 'Are you sure you want to sign out?');
+            if (!confirmed) {
+                return;
+            }
+
+            const btn = document.getElementById('logoutBtn');
+            const text = document.getElementById('logoutText');
+            
+            // Disable button and show loading state
+            btn.disabled = true;
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+            text.textContent = '⏳ Signing out...';
+            
+            try {
+                await fetch('/auth/logout', { method: 'POST' });
+                
+                // Show success state briefly
+                text.textContent = '✓ Success!';
+                btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+                btn.style.color = 'white';
+                toast.show('Signed out successfully', 'success');
+                
+                // Redirect after a brief delay
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 500);
+            } catch (error) {
+                // Restore button on error
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+                text.textContent = 'Sign Out';
+                toast.show('Failed to sign out. Please try again.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

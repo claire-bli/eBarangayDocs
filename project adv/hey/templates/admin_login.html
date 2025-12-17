@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Sign In - eBarangayDocs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="auth-page">
+    <a href="/auth/login" class="back-button">
+        <span class="back-icon">←</span>
+        <span>Back to Resident Login</span>
+    </a>
+    <div class="auth-container">
+        <div class="auth-header">
+            <div class="logo">
+                <span class="logo-icon">📄</span>
+                <span class="logo-text">eBarangayDocs</span>
+            </div>
+            <h1>Admin Sign In</h1>
+            <p>Manage certificate requests</p>
+        </div>
+
+        <form class="auth-form" id="adminLoginForm">
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" required placeholder="admin@barangay.gov" autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password">
+            </div>
+
+            <p class="demo-hint">Demo: admin@barangay.gov / admin123</p>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <p class="auth-footer">
+            <a href="/auth/login">Back to Resident Login</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const res = await fetch('/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+
+                if (!res.ok) {
+                    document.getElementById('errorMessage').textContent = result.error || 'Login failed';
+                    document.getElementById('errorMessage').style.display = 'block';
+                } else {
+                    window.location.href = '/admin/dashboard';
+                }
+            } catch (err) {
+                document.getElementById('errorMessage').textContent = 'An error occurred';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

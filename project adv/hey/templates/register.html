@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - eBarangayDocs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">    <script src="{{ url_for('static', filename='app.js') }}" defer></script></head>
+<body class="auth-page">
+    <a href="/" class="back-button">
+        <span class="back-icon">←</span>
+        <span>Back to Home</span>
+    </a>
+    <div class="auth-container">
+        <div class="auth-header">
+            <div class="logo">
+                <span class="logo-icon">📄</span>
+                <span class="logo-text">eBarangayDocs</span>
+            </div>
+            <h1>Create Account</h1>
+            <p>Join eBarangayDocs to request certificates</p>
+        </div>
+
+        <form class="auth-form" id="registerForm">
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="fullName" required placeholder="Juan Dela Cruz" autocomplete="name">
+            </div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" required placeholder="juan@example.com" autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label>Barangay</label>
+                <input type="text" name="barangay" required placeholder="Brgy. Sample">
+            </div>
+
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" name="address" required placeholder="Street Address">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="regPassword" name="password" required placeholder="••••••••" autocomplete="new-password" minlength="8">
+                    <button type="button" class="toggle-password" aria-label="Show password" onclick="togglePassword('regPassword', this)">👁</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="regConfirm" name="confirmPassword" required placeholder="••••••••" autocomplete="new-password" minlength="8">
+                    <button type="button" class="toggle-password" aria-label="Show password" onclick="togglePassword('regConfirm', this)">👁</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+
+        <p class="auth-footer">
+            Already have an account? <a href="/auth/login">Sign In</a>
+        </p>
+    </div>
+
+    <script>
+        function togglePassword(inputId, btn){
+            const input = document.getElementById(inputId);
+            const isPwd = input.type === 'password';
+            input.type = isPwd ? 'text' : 'password';
+            btn.textContent = isPwd ? '🙈' : '👁';
+            btn.setAttribute('aria-label', isPwd ? 'Hide password' : 'Show password');
+        }
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const res = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+
+                if (!res.ok) {
+                    document.getElementById('errorMessage').textContent = result.error || 'Registration failed';
+                    document.getElementById('errorMessage').style.display = 'block';
+                } else {
+                    window.location.href = '/dashboard';
+                }
+            } catch (err) {
+                document.getElementById('errorMessage').textContent = 'An error occurred';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
